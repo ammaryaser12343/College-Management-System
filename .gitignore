@@ -27,3 +27,5 @@ temp
 backend/media/*
 
 backend/certs
+backend/kanonymity/*.csv
+__pycache__/
