@@ -4,11 +4,12 @@ const bcrypt = require("bcryptjs");
 const ApiResponse = require("../../utils/ApiResponse");
 const jwt = require("jsonwebtoken");
 const sendResetMail = require("../../utils/SendMail");
+const { blindIndex } = require("../../utils/fieldCrypto");
 
 const loginFacultyController = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await facultyDetails.findOne({ email });
+    const user = await facultyDetails.findOne({ emailHash: blindIndex(email) });
 
     if (!user) {
       return ApiResponse.unauthorized("Invalid email or password").send(res);
@@ -70,7 +71,10 @@ const registerFacultyController = async (req, res) => {
     }
 
     const existing = await facultyDetails.findOne({
-      $or: [{ phone }, { email }],
+      $or: [
+        { phoneHash: blindIndex(phone) },
+        { emailHash: blindIndex(email) },
+      ],
     });
     if (existing) {
       return ApiResponse.conflict(
@@ -126,7 +130,7 @@ const updateFacultyController = async (req, res) => {
     if (email) {
       const existing = await facultyDetails.findOne({
         _id: { $ne: req.params.id },
-        email,
+        emailHash: blindIndex(email),
       });
       if (existing) {
         return ApiResponse.conflict("Email already in use").send(res);
@@ -136,7 +140,7 @@ const updateFacultyController = async (req, res) => {
     if (phone) {
       const existing = await facultyDetails.findOne({
         _id: { $ne: req.params.id },
-        phone,
+        phoneHash: blindIndex(phone),
       });
       if (existing) {
         return ApiResponse.conflict("Phone number already in use").send(res);
@@ -155,6 +159,9 @@ const updateFacultyController = async (req, res) => {
     if (updateData.dob) updateData.dob = new Date(updateData.dob);
     if (updateData.joiningDate)
       updateData.joiningDate = new Date(updateData.joiningDate);
+
+    if (email) updateData.emailHash = blindIndex(email);
+    if (phone) updateData.phoneHash = blindIndex(phone);
 
     const updatedUser = await facultyDetails
       .findByIdAndUpdate(req.params.id, updateData, { new: true })
@@ -211,7 +218,7 @@ const sendFacultyResetPasswordEmail = async (req, res) => {
       return ApiResponse.badRequest("Email is required").send(res);
     }
 
-    const user = await facultyDetails.findOne({ email });
+    const user = await facultyDetails.findOne({ emailHash: blindIndex(email) });
     if (!user) {
       return ApiResponse.notFound("No Faculty Found").send(res);
     }

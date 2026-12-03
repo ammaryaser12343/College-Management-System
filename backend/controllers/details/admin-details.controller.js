@@ -4,12 +4,13 @@ const bcrypt = require("bcryptjs");
 const ApiResponse = require("../../utils/ApiResponse");
 const jwt = require("jsonwebtoken");
 const sendResetMail = require("../../utils/SendMail");
+const { blindIndex } = require("../../utils/fieldCrypto");
 
 const loginAdminController = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    const user = await adminDetails.findOne({ email });
+    const user = await adminDetails.findOne({ emailHash: blindIndex(email) });
 
     if (!user) {
       return ApiResponse.unauthorized("Invalid email or password").send(res);
@@ -75,7 +76,10 @@ const registerAdminController = async (req, res, next) => {
     }
 
     const existingAdmin = await adminDetails.findOne({
-      $or: [{ phone }, { email }],
+      $or: [
+        { phoneHash: blindIndex(phone) },
+        { emailHash: blindIndex(email) },
+      ],
     });
 
     if (existingAdmin) {
@@ -147,7 +151,7 @@ const updateDetailsController = async (req, res, next) => {
     if (phone) {
       const existingAdmin = await adminDetails.findOne({
         _id: { $ne: req.params.id },
-        phone: phone,
+        phoneHash: blindIndex(phone),
       });
 
       if (existingAdmin) {
@@ -158,7 +162,7 @@ const updateDetailsController = async (req, res, next) => {
     if (email) {
       const existingAdmin = await adminDetails.findOne({
         _id: { $ne: req.params.id },
-        email: email,
+        emailHash: blindIndex(email),
       });
 
       if (existingAdmin) {
@@ -181,6 +185,9 @@ const updateDetailsController = async (req, res, next) => {
     if (updateData.joiningDate) {
       updateData.joiningDate = new Date(updateData.joiningDate);
     }
+
+    if (email) updateData.emailHash = blindIndex(email);
+    if (phone) updateData.phoneHash = blindIndex(phone);
 
     const updatedUser = await adminDetails
       .findByIdAndUpdate(req.params.id, updateData, { new: true })
@@ -225,7 +232,7 @@ const sendForgetPasswordEmail = async (req, res) => {
       return ApiResponse.badRequest("Email is required").send(res);
     }
 
-    const user = await adminDetails.findOne({ email });
+    const user = await adminDetails.findOne({ emailHash: blindIndex(email) });
 
     if (!user) {
       return ApiResponse.notFound("No Admin Found").send(res);
