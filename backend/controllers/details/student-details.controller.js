@@ -4,12 +4,13 @@ const bcrypt = require("bcryptjs");
 const ApiResponse = require("../../utils/ApiResponse");
 const jwt = require("jsonwebtoken");
 const sendResetMail = require("../../utils/SendMail");
+const { blindIndex } = require("../../utils/fieldCrypto");
 
 const loginStudentController = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await studentDetails.findOne({ email });
+    const user = await studentDetails.findOne({ emailHash: blindIndex(email) });
 
     if (!user) {
       return ApiResponse.unauthorized("Invalid email or password").send(res);
@@ -131,7 +132,7 @@ const updateDetailsController = async (req, res) => {
     if (phone) {
       const existingStudent = await studentDetails.findOne({
         _id: { $ne: req.params.id },
-        phone: phone,
+        phoneHash: blindIndex(phone),
       });
 
       if (existingStudent) {
@@ -142,7 +143,7 @@ const updateDetailsController = async (req, res) => {
     if (email) {
       const existingStudent = await studentDetails.findOne({
         _id: { $ne: req.params.id },
-        email: email,
+        emailHash: blindIndex(email),
       });
 
       if (existingStudent) {
@@ -178,6 +179,9 @@ const updateDetailsController = async (req, res) => {
     if (updateData.joiningDate) {
       updateData.joiningDate = new Date(updateData.joiningDate);
     }
+
+    if (email) updateData.emailHash = blindIndex(email);
+    if (phone) updateData.phoneHash = blindIndex(phone);
 
     const updatedUser = await studentDetails
       .findByIdAndUpdate(req.params.id, updateData, { new: true })
@@ -222,7 +226,7 @@ const sendForgetPasswordEmail = async (req, res) => {
       return ApiResponse.badRequest("Email is required").send(res);
     }
 
-    const user = await studentDetails.findOne({ email });
+    const user = await studentDetails.findOne({ emailHash: blindIndex(email) });
 
     if (!user) {
       return ApiResponse.notFound("No Student Found").send(res);
