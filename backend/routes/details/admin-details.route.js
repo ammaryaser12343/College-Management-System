@@ -14,15 +14,17 @@ const {
 const upload = require("../../middlewares/multer.middleware");
 const auth = require("../../middlewares/auth.middleware");
 
-router.post("/register", upload.single("file"), registerAdminController);
-router.post("/login", loginAdminController);
-router.get("/my-details", auth, getMyDetailsController);
+const requireRole = require("../../middlewares/role.middleware");
 
-router.get("/", auth, getAllDetailsController);
-router.patch("/:id", auth, upload.single("file"), updateDetailsController);
-router.delete("/:id", auth, deleteDetailsController);
+router.post("/register", auth, requireRole("admin"), upload.single("file"), registerAdminController);
+router.post("/login", loginAdminController);
+router.get("/my-details", auth, requireRole("admin"), getMyDetailsController);
+
+router.get("/", auth, requireRole("admin"), getAllDetailsController);
+router.patch("/:id", auth, requireRole("admin"), upload.single("file"), updateDetailsController);
+router.delete("/:id", auth, requireRole("admin"), deleteDetailsController);
 router.post("/forget-password", sendForgetPasswordEmail);
 router.post("/update-password/:resetId", updatePasswordHandler);
-router.post("/change-password", auth, updateLoggedInPasswordController);
+router.post("/change-password", auth, requireRole("admin"), updateLoggedInPasswordController);
 
 module.exports = router;
