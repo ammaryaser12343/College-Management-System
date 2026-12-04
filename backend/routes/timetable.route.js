@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 const upload = require("../middlewares/multer.middleware");
 const auth = require("../middlewares/auth.middleware");
+const requireRole = require("../middlewares/role.middleware");
 const {
   getTimetableController,
   addTimetableController,
@@ -10,12 +11,9 @@ const {
   deleteTimetableController,
 } = require("../controllers/timetable.controller");
 
-router.get("/", auth, getTimetableController);
-
-router.post("/", auth, upload.single("file"), addTimetableController);
-
-router.put("/:id", auth, upload.single("file"), updateTimetableController);
-
-router.delete("/:id", auth, deleteTimetableController);
+router.get("/", auth, requireRole("admin", "faculty", "student"), getTimetableController);
+router.post("/", auth, requireRole("admin", "faculty"), upload.single("file"), addTimetableController);
+router.put("/:id", auth, requireRole("admin", "faculty"), upload.single("file"), updateTimetableController);
+router.delete("/:id", auth, requireRole("admin", "faculty"), deleteTimetableController);
 
 module.exports = router;

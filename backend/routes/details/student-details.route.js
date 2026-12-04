@@ -15,16 +15,18 @@ const {
 const upload = require("../../middlewares/multer.middleware");
 const auth = require("../../middlewares/auth.middleware");
 
-router.post("/register", upload.single("file"), registerStudentController);
-router.post("/login", loginStudentController);
-router.get("/my-details", auth, getMyDetailsController);
+const requireRole = require("../../middlewares/role.middleware");
 
-router.get("/", auth, getAllDetailsController);
-router.patch("/:id", auth, upload.single("file"), updateDetailsController);
-router.delete("/:id", auth, deleteDetailsController);
+router.post("/register", auth, requireRole("admin"), upload.single("file"), registerStudentController);
+router.post("/login", loginStudentController);
+router.get("/my-details", auth, requireRole("student"), getMyDetailsController);
+
+router.get("/", auth, requireRole("admin"), getAllDetailsController);
+router.patch("/:id", auth, requireRole("admin"), upload.single("file"), updateDetailsController);
+router.delete("/:id", auth, requireRole("admin"), deleteDetailsController);
 router.post("/forget-password", sendForgetPasswordEmail);
 router.post("/update-password/:resetId", updatePasswordHandler);
-router.post("/change-password", auth, updateLoggedInPasswordController);
-router.post("/search", auth, searchStudentsController);
+router.post("/change-password", auth, requireRole("student"), updateLoggedInPasswordController);
+router.post("/search", auth, requireRole("admin", "faculty"), searchStudentsController);
 
 module.exports = router;
