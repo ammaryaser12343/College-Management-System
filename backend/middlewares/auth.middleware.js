@@ -15,7 +15,7 @@ const auth = async (req, res, next) => {
 
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      if (!decoded.userId) {
+      if (!decoded.userId || !decoded.role) {
         return ApiResponse.unauthorized("Invalid token format").send(res);
       }
 
@@ -24,6 +24,7 @@ const auth = async (req, res, next) => {
       }
 
       req.userId = decoded.userId;
+      req.userRole = decoded.role; // "admin", "faculty" or "student"
       req.token = token;
       next();
     } catch (jwtError) {
