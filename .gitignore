@@ -28,4 +28,4 @@ backend/media/*
 
 backend/certs
 backend/kanonymity/*.csv
-__pycache__/
+__pycache__/backend/certs/*.pem
